@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль пользователя</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .card { box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); border: 1px solid rgba(0, 0, 0, 0.125); }
+        .profile-image { width: 150px; height: 150px; object-fit: cover; border: 3px solid #007bff; }
+        .gallery-image { width: 100%; height: 150px; object-fit: cover; cursor: pointer; transition: transform 0.2s; }
+        .gallery-image:hover { transform: scale(1.05); }
+        .image-card { position: relative; }
+        .main-image-badge { position: absolute; top: 5px; right: 5px; background-color: #28a745; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; }
+        .delete-image-btn { position: absolute; top: 5px; left: 5px; background-color: #dc3545; color: white; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
+        .image-card:hover .delete-image-btn { opacity: 1; }
+        .set-main-btn { position: absolute; bottom: 5px; left: 5px; background-color: #ffc107; color: black; border: none; border-radius: 15px; padding: 2px 8px; font-size: 0.7rem; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
+        .image-card:hover .set-main-btn { opacity: 1; }
+        .toast { z-index: 1055; }
+        @media (max-width: 768px) { .profile-image { width: 100px; height: 100px; } .gallery-image { height: 120px; } }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><i class="fas fa-arrow-left me-2"></i>Назад к главной</a>
+        <div class="navbar-text ms-auto text-white" id="currentUserId"></div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white"><h5 class="mb-0"><i class="fas fa-user me-2"></i>Профиль</h5></div>
+                <div class="card-body text-center">
+                    <div id="mainImageContainer" class="mb-3">
+                        <img id="mainImage" class="img-fluid rounded-circle profile-image" alt="Основное фото">
+                    </div>
+                    <h4 id="userName">Загрузка...</h4>
+                    <p id="userBio" class="text-muted"></p>
+                    <div id="userDetails" class="text-start mt-3"></div>
+                    <div class="mt-3"><span id="userRole" class="badge bg-secondary"></span></div>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header bg-warning text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Редактировать профиль</h5>
+                    <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#editForm"><i class="fas fa-chevron-down"></i></button>
+                </div>
+                <div class="collapse" id="editForm">
+                    <div class="card-body">
+                        <form id="editProfileForm">
+                            <div class="mb-3"><label class="form-label">Имя</label><input type="text" class="form-control" id="editFirstName"></div>
+                            <div class="mb-3"><label class="form-label">Фамилия</label><input type="text" class="form-control" id="editLastName"></div>
+                            <div class="mb-3"><label class="form-label">Телефон</label><input type="tel" class="form-control" id="editPhone"></div>
+                            <div class="mb-3"><label class="form-label">О себе</label><textarea class="form-control" id="editBio" rows="3"></textarea></div>
+                            <div class="mb-3"><label class="form-label">Дата рождения</label><input type="date" class="form-control" id="editDateOfBirth"></div>
+                            <button type="submit" class="btn btn-warning w-100"><i class="fas fa-save me-2"></i>Сохранить</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-images me-2"></i>Галерея</h5>
+                    <span class="badge bg-light text-dark" id="imageCount">0/5</span>
+                </div>
+                <div class="card-body">
+                    <div class="border rounded p-3 mb-4">
+                        <h6><i class="fas fa-upload me-2"></i>Загрузить изображение</h6>
+                        <div class="input-group">
+                            <input type="file" class="form-control" id="imageInput" accept="image/*">
+                            <button class="btn btn-success" type="button" id="uploadBtn"><i class="fas fa-cloud-upload-alt me-2"></i>Загрузить</button>
+                        </div>
+                        <div class="form-text">Максимум 5 изображений, до 5MB</div>
+                    </div>
+                    <div id="imageGallery" class="row g-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toast" class="toast" role="alert">
+        <div class="toast-header"><strong class="me-auto" id="toastTitle"></strong><button type="button" class="btn-close" data-bs-dismiss="toast"></button></div>
+        <div class="toast-body" id="toastMessage"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const API_BASE_URL = '/api/profile';
+    let currentUserId = null;
+    let currentProfile = null;
+
+    function getUserIdFromUrl() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let userId = urlParams.get('userId');
+        if (!userId) userId = localStorage.getItem('userId');
+        if (!userId) {
+            const token = localStorage.getItem('token');
+            if (token) {
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    userId = payload.userId;
+                } catch (e) {}
+            }
+        }
+        return userId || '1';
+    }
+
+    function showToast(title, message, type) {
+        const toast = document.getElementById('toast');
+        const toastTitle = document.getElementById('toastTitle');
+        const toastMessage = document.getElementById('toastMessage');
+        toastTitle.textContent = title;
+        toastMessage.textContent = message;
+        toast.className = `toast bg-${type} text-white`;
+        new bootstrap.Toast(toast).show();
+    }
+
+    async function loadProfile() {
+    const token = localStorage.getItem('token');
+    if (!token) {
+        window.location.href = '/';
+        return;
+    }
+
+    try {
+        const cacheBuster = Date.now();
+        const response = await fetch(`${API_BASE_URL}/${currentUserId}?_=${cacheBuster}`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Cache-Control': 'no-cache, no-store, must-revalidate'
+            }
+        });
+
+        if (response.status === 401) {
+            localStorage.clear();
+            window.location.href = '/';
+            return;
+        }
+
+        if (response.ok) {
+            currentProfile = await response.json();
+            console.log('Profile loaded:', currentProfile);
+            console.log('Images with main flag:', currentProfile.images);
+            displayProfile(currentProfile);
+            displayImages(currentProfile.images || []);
+        } else if (response.status === 404) {
+            console.log('Profile not found, creating default...');
+            await createDefaultProfile();
+        } else {
+            showToast('Ошибка', `Ошибка загрузки профиля: ${response.status}`, 'danger');
+        }
+    } catch (error) {
+        console.error('Error loading profile:', error);
+        showToast('Ошибка', 'Не удалось загрузить профиль', 'danger');
+    }
+}
+    async function createDefaultProfile() {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        try {
+            const response = await fetch(`${API_BASE_URL}`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    userId: currentUserId,
+                    firstName: "User",
+                    lastName: "",
+                    bio: "",
+                    phone: "",
+                    role: "USER"
+                })
+            });
+
+            if (response.ok) {
+                showToast('Успех', 'Профиль создан', 'success');
+                await loadProfile();
+            }
+        } catch (error) {
+            console.error('Error creating profile:', error);
+        }
+    }
+
+    function displayProfile(profile) {
+    const userName = document.getElementById('userName');
+    const userBio = document.getElementById('userBio');
+    const userRole = document.getElementById('userRole');
+    const userDetails = document.getElementById('userDetails');
+
+    if (userName) userName.textContent = `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Имя не указано';
+    if (userBio) userBio.textContent = profile.bio || 'Информация отсутствует';
+    if (userRole) userRole.textContent = profile.role || 'USER';
+
+    if (userDetails) {
+        userDetails.innerHTML = `
+            <div class="mb-2"><i class="fas fa-envelope me-2"></i> ${profile.email || 'Не указан'}</div>
+            <div class="mb-2"><i class="fas fa-phone me-2"></i> ${profile.phone || 'Не указан'}</div>
+            <div class="mb-2"><i class="fas fa-calendar me-2"></i> ${profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString('ru-RU') : 'Не указана'}</div>
+        `;
+    }
+
+    const editFirstName = document.getElementById('editFirstName');
+    const editLastName = document.getElementById('editLastName');
+    const editPhone = document.getElementById('editPhone');
+    const editBio = document.getElementById('editBio');
+    const editDateOfBirth = document.getElementById('editDateOfBirth');
+
+    if (editFirstName) editFirstName.value = profile.firstName || '';
+    if (editLastName) editLastName.value = profile.lastName || '';
+    if (editPhone) editPhone.value = profile.phone || '';
+    if (editBio) editBio.value = profile.bio || '';
+    if (editDateOfBirth) editDateOfBirth.value = profile.dateOfBirth ? profile.dateOfBirth.split('T')[0] : '';
+
+    // Обновляем аватарку на основе главного изображения
+    if (profile.images && profile.images.length > 0) {
+        const mainImage = profile.images.find(img => img.main === true) || profile.images[0];
+        if (mainImage) {
+            const mainImg = document.getElementById('mainImage');
+            if (mainImg) {
+                mainImg.src = `${API_BASE_URL}/${currentUserId}/images/${mainImage.id}?t=${Date.now()}`;
+            }
+        }
+    }
+}
+
+    function displayImages(images) {
+    const gallery = document.getElementById('imageGallery');
+    const mainImg = document.getElementById('mainImage');
+    document.getElementById('imageCount').textContent = `${images.length}/5`;
+    gallery.innerHTML = '';
+
+    if (!images.length) {
+        gallery.innerHTML = '<div class="col-12 text-center text-muted">Нет изображений</div>';
+        mainImg.src = 'https://via.placeholder.com/150?text=No+Photo';
+        return;
+    }
+
+    // ВАЖНО: используем поле 'main' (не 'isMain')
+    const mainImage = images.find(img => img.main === true) || images[0];
+    if (mainImage) {
+        const cacheBuster = Date.now();
+        console.log('Setting main avatar to image ID:', mainImage.id, 'main:', mainImage.main);
+        mainImg.src = `${API_BASE_URL}/${currentUserId}/images/${mainImage.id}?t=${cacheBuster}`;
+        mainImg.onerror = () => {
+            console.error('Failed to load main image');
+            mainImg.src = 'https://via.placeholder.com/150?text=No+Photo';
+        };
+    }
+
+    images.forEach(img => {
+        const card = document.createElement('div');
+        card.className = 'col-md-4 col-sm-6 image-card mb-3';
+        const cacheBuster = Date.now();
+        card.innerHTML = `
+            <div class="position-relative border rounded p-2" style="min-height: 180px;">
+                <img src="${API_BASE_URL}/${currentUserId}/images/${img.id}?t=${cacheBuster}"
+                     class="img-fluid rounded"
+                     style="width: 100%; height: 150px; object-fit: cover; cursor: pointer;"
+                     onclick="window.open(this.src, '_blank')"
+                     onerror="this.src='https://via.placeholder.com/150?text=Error'">
+                ${img.main ? '<div class="main-image-badge" style="position: absolute; top: 5px; right: 5px; background-color: #28a745; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; z-index: 10;">Основное</div>' : ''}
+                <button class="btn btn-sm btn-danger position-absolute top-0 start-0 m-2"
+                        onclick="deleteImage(${img.id})"
+                        style="width: 30px; height: 30px; border-radius: 50%; padding: 0; z-index: 10;">
+                    <i class="fas fa-times"></i>
+                </button>
+                ${!img.main ? `<button class="set-main-btn"
+                                        onclick="setMainImage(${img.id})"
+                                        style="position: absolute; bottom: 5px; left: 5px; background-color: #ffc107; color: black; border: none; border-radius: 15px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer; z-index: 10;">
+                                    Сделать основным
+                                </button>` : ''}
+            </div>
+        `;
+        gallery.appendChild(card);
+    });
+}
+    // Функция для принудительного обновления аватарки без перезагрузки страницы
+    async function refreshAvatar() {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        try {
+            const cacheBuster = Date.now();
+            const response = await fetch(`${API_BASE_URL}/${currentUserId}?_=${cacheBuster}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Cache-Control': 'no-cache'
+                }
+            });
+
+            if (response.ok) {
+                const profile = await response.json();
+                const mainImage = profile.images?.find(img => img.isMain) || profile.images?.[0];
+                if (mainImage) {
+                    const mainImg = document.getElementById('mainImage');
+                    mainImg.src = `${API_BASE_URL}/${currentUserId}/images/${mainImage.id}?t=${Date.now()}`;
+                }
+            }
+        } catch (error) {
+            console.error('Error refreshing avatar:', error);
+        }
+    }
+
+    function deleteImageHandler(event) {
+        const imageId = event.currentTarget.dataset.id;
+        deleteImage(imageId);
+    }
+
+    function setMainImageHandler(event) {
+        const imageId = event.currentTarget.dataset.id;
+        setMainImage(imageId);
+    }
+
+    async function uploadImage() {
+        const fileInput = document.getElementById('imageInput');
+        const file = fileInput.files[0];
+        if (!file) { showToast('Ошибка', 'Выберите файл', 'warning'); return; }
+        if (!file.type.startsWith('image/')) { showToast('Ошибка', 'Только изображения', 'danger'); return; }
+        if (file.size > 5 * 1024 * 1024) { showToast('Ошибка', 'Файл превышает 5MB', 'danger'); return; }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/${currentUserId}/images`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                body: formData
+            });
+            if (response.ok) {
+                showToast('Успех', 'Изображение загружено', 'success');
+                fileInput.value = '';
+                await loadProfile();
+            } else {
+                showToast('Ошибка', 'Не удалось загрузить', 'danger');
+            }
+        } catch (error) {
+            showToast('Ошибка', 'Ошибка соединения', 'danger');
+        }
+    }
+
+    async function deleteImage(imageId) {
+        if (!confirm('Удалить изображение?')) return;
+        try {
+            const response = await fetch(`${API_BASE_URL}/${currentUserId}/images/${imageId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+            if (response.ok) {
+                showToast('Успех', 'Изображение удалено', 'success');
+                await loadProfile();
+            }
+        } catch (error) { showToast('Ошибка', 'Не удалось удалить', 'danger'); }
+    }
+
+    async function setMainImage(imageId) {
+    console.log('Setting main image:', imageId);
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+        showToast('Ошибка', 'Токен не найден', 'danger');
+        return;
+    }
+
+    // Блокируем кнопки
+    const btns = document.querySelectorAll('.set-main-btn');
+    btns.forEach(btn => {
+        btn.disabled = true;
+        btn.textContent = 'Обновление...';
+    });
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/${currentUserId}/images/${imageId}/main`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (response.ok) {
+            console.log('Main image updated successfully');
+            showToast('Успех', 'Основное изображение обновлено', 'success');
+
+            // Ждем и перезагружаем профиль
+            setTimeout(async () => {
+                await loadProfile();
+            }, 500);
+        } else {
+            const errorText = await response.text();
+            console.error('Error response:', errorText);
+            showToast('Ошибка', `Не удалось обновить: ${response.status}`, 'danger');
+
+            // Разблокируем кнопки
+            btns.forEach(btn => {
+                btn.disabled = false;
+                btn.textContent = 'Сделать основным';
+            });
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Ошибка', 'Ошибка соединения', 'danger');
+
+        btns.forEach(btn => {
+            btn.disabled = false;
+            btn.textContent = 'Сделать основным';
+        });
+    }
+}
+
+
+    async function updateProfile(e) {
+        e.preventDefault();
+
+        // Получаем значения из формы
+        const firstName = document.getElementById('editFirstName').value;
+        const lastName = document.getElementById('editLastName').value;
+        const phone = document.getElementById('editPhone').value;
+        const bio = document.getElementById('editBio').value;
+        const dateOfBirthInput = document.getElementById('editDateOfBirth').value;
+
+        // Создаем объект только с заполненными полями
+        const profileData = {};
+
+        if (firstName && firstName.trim()) profileData.firstName = firstName.trim();
+        if (lastName && lastName.trim()) profileData.lastName = lastName.trim();
+        if (phone && phone.trim()) profileData.phone = phone.trim();
+        if (bio && bio.trim()) profileData.bio = bio.trim();
+
+        // Обработка даты
+        if (dateOfBirthInput && dateOfBirthInput.trim()) {
+            profileData.dateOfBirth = dateOfBirthInput + "T00:00:00";
+        }
+
+        console.log('Updating profile with data:', profileData);
+
+        // Если нет данных для обновления
+        if (Object.keys(profileData).length === 0) {
+            showToast('Информация', 'Нет данных для обновления', 'info');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/${currentUserId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                },
+                body: JSON.stringify(profileData)
+            });
+
+            if (response.ok) {
+                showToast('Успех', 'Профиль успешно обновлен', 'success');
+                await loadProfile();
+            } else if (response.status === 400) {
+                const error = await response.text();
+                console.error('Bad request error:', error);
+                showToast('Ошибка', 'Неверный формат данных', 'danger');
+            } else {
+                showToast('Ошибка', 'Не удалось обновить профиль', 'danger');
+            }
+        } catch (error) {
+            console.error('Update error:', error);
+            showToast('Ошибка', 'Ошибка соединения', 'danger');
+        }
+    }
+
+    function setupEventListeners() {
+        document.getElementById('editProfileForm').addEventListener('submit', updateProfile);
+        document.getElementById('uploadBtn').addEventListener('click', uploadImage);
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+        currentUserId = getUserIdFromUrl();
+        document.getElementById('currentUserId').textContent = `ID: ${currentUserId}`;
+        await loadProfile();
+        setupEventListeners();
+    });
+</script>
+</body>
+</html>

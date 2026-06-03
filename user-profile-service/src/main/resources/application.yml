@@ -1,0 +1,32 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: user-profile-service
+  datasource:
+    url: jdbc:postgresql://localhost:5434/userprofiledb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    servlet:
+      multipart:
+        max-file-size: 5MB
+        max-request-size: 25MB
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET}
+    expiration: 86400000
+    refresh-expiration: 604800000
+  image:
+    max-count: 5
+    max-size: 5242880

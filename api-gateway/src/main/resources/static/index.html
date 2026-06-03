@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сервис заявок на мероприятия</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="container">
+    <!-- БЛОК АВТОРИЗАЦИИ -->
+    <div class="card p-4" id="authBlock">
+        <div class="text-center mb-3">
+            <h4><i class="fas fa-calendar-alt me-2"></i>Сервис заявок на мероприятия</h4>
+            <p class="text-muted">Авторизация</p>
+        </div>
+        <ul class="nav nav-pills nav-justified mb-3">
+            <li class="nav-item"><a class="nav-link active" href="#" onclick="switchAuthTab('login')">Вход</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="switchAuthTab('register')">Регистрация</a></li>
+        </ul>
+        <div id="alertBox" class="alert hidden"></div>
+        <form id="authForm">
+            <div class="mb-3">
+                <label>Email</label>
+                <input type="email" id="email" class="form-control" required placeholder="student@example.com">
+            </div>
+            <div class="mb-3">
+                <label>Пароль</label>
+                <input type="password" id="password" class="form-control" required placeholder="Минимум 8 символов">
+            </div>
+            <div class="mb-3 hidden" id="totpGroup">
+                <label class="text-primary fw-bold">Код из Google Authenticator</label>
+                <input type="text" id="totpCode" class="form-control" placeholder="123456">
+            </div>
+            <button type="submit" class="btn btn-primary w-100" id="submitBtn">
+                <i class="fas fa-sign-in-alt me-2"></i>Войти
+            </button>
+        </form>
+    </div>
+
+    <!-- БЛОК ПОСЛЕ ВХОДА -->
+    <div class="hidden" id="appBlock">
+        <ul class="nav nav-tabs mb-4" id="mainTabs">
+            <li class="nav-item"><a class="nav-link active" href="#" onclick="switchMainTab('events')">Мероприятия</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="switchMainTab('applications')">Мои заявки</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="switchMainTab('profile')">Профиль</a></li>
+            <li class="nav-item hidden" id="adminTabItem"><a class="nav-link" href="#" onclick="switchMainTab('admin')">Управление</a></li>
+            <li class="nav-item ms-auto"><a class="nav-link text-danger" href="#" onclick="logout()">Выйти</a></li>
+        </ul>
+
+        <div class="card p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="text-muted">Вы вошли как:</span>
+                    <span class="fw-bold" id="userEmailDisplay"></span>
+                    <span class="badge ms-2" id="userRoleDisplay"></span>
+                </div>
+                <button class="btn btn-outline-primary btn-sm" onclick="setup2FA()">
+                    <i class="fas fa-shield-alt me-1"></i>2FA
+                </button>
+            </div>
+        </div>
+
+        <div id="eventsTab">
+            <div class="card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5><i class="fas fa-calendar-check me-2"></i>Доступные мероприятия</h5>
+                    <button class="btn btn-primary" onclick="loadEvents()">Обновить</button>
+                </div>
+                <div id="eventsList" class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <div id="applicationsTab" class="hidden">
+            <div class="card p-4">
+                <h5><i class="fas fa-file-alt me-2"></i>Мои заявки</h5>
+                <div id="applicationsList" class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <div id="profileTab" class="hidden">
+            <div class="card p-4">
+                <h5><i class="fas fa-user me-2"></i>Мой профиль</h5>
+                <div id="profileContent" class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <div id="adminTab" class="hidden">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card p-4 mb-4">
+                        <h5><i class="fas fa-plus-circle me-2"></i>Создать мероприятие</h5>
+                        <form id="createEventForm">
+                            <input type="text" id="eventTitle" class="form-control mb-2" placeholder="Название" required>
+                            <input
+                                    type="text"
+                                    id="eventType"
+                                    class="form-control mb-2"
+                                    list="eventTypes"
+                                    placeholder="Выберите тип или введите свой вариант">
+                            <datalist id="eventTypes">
+                                <option value="конференция">
+                                <option value="мастер-класс">
+                                <option value="олимпиада">
+                            </datalist>
+
+                            <input type="datetime-local" id="eventStartDate" class="form-control mb-2" required>
+                            <input type="text" id="eventLocation" class="form-control mb-2" placeholder="Место">
+                            <textarea id="eventDescription" class="form-control mb-2" placeholder="Описание"></textarea>
+                            <button type="button" class="btn btn-success w-100" onclick="createNewEvent()">
+                                <i class="fas fa-plus me-2"></i>Создать
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card p-4 mb-4">
+                        <h5><i class="fas fa-list me-2"></i>Все заявки</h5>
+                        <button class="btn btn-info w-100 mb-2" onclick="loadAllApplications()">
+                            <i class="fas fa-sync me-1"></i>Загрузить заявки
+                        </button>
+                        <div id="allApplicationsList"></div>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="card p-4 mb-4">
+                        <h5><i class="fas fa-calendar-check me-2"></i>Все мероприятия</h5>
+                        <button class="btn btn-info w-100 mb-2" onclick="loadAllEvents()">Загрузить мероприятия</button>
+                        <div id="allEventsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-4 hidden" id="qrBlock">
+            <h5>Настройка 2FA</h5>
+            <img id="qrImage" src="" class="img-fluid mb-2">
+            <input type="text" id="qrConfirmCode" class="form-control mb-2" placeholder="Код">
+            <button class="btn btn-success" onclick="confirm2FA()">Подтвердить</button>
+            <button class="btn btn-secondary mt-2" onclick="close2FA()">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ МЕРОПРИЯТИЯ -->
+<div class="modal fade" id="editEventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Редактирование мероприятия</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editEventForm">
+                    <input type="hidden" id="editEventId">
+                    <div class="mb-3">
+                        <label class="form-label">Название</label>
+                        <input type="text" id="editEventTitle" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Тип</label>
+                        <input
+                                type="text"
+                                id="editEventType"
+                                class="form-control mb-2"
+                                list="eventTypes"
+                                placeholder="Выберите тип или введите свой вариант">
+                        <datalist id="editEventTypes">
+                            <option value="конференция">
+                            <option value="мастер-класс">
+                            <option value="олимпиада">
+                        </datalist>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Дата и время</label>
+                        <input type="datetime-local" id="editEventStartDate" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Место проведения</label>
+                        <input type="text" id="editEventLocation" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Описание</label>
+                        <textarea id="editEventDescription" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Максимум участников</label>
+                        <input type="number" id="editEventMaxParticipants" class="form-control" min="1">
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" id="editEventIsActive" class="form-check-input">
+                        <label class="form-check-label">Мероприятие активно</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-warning" onclick="saveEventChanges()">
+                    <i class="fas fa-save me-1"></i>Сохранить изменения
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/profile.js"></script>
+<script src="/js/events.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

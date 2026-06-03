@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/authdb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+#  rabbitmq:
+#    host: ${RABBITMQ_HOST}
+#    port: ${RABBITMQ_PORT}
+#    username: ${RABBITMQ_USERNAME}
+#    password: ${RABBITMQ_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: "test@gmail.com"
+    password: "testpassword"
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET}
+    expiration: 86400000 # 24 часа
+    refresh-expiration: 604800000 # 7 дней
+  email:
+    verification-expiry-hours: 24
+  frontend-url: http://localhost:8080/api/auth
+

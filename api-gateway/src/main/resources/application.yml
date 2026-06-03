@@ -1,0 +1,33 @@
+server:
+  port: 8000
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origin-patterns: "*"
+            allowed-methods: "*"
+            allowed-headers: "*"
+            allow-credentials: true
+      routes:
+        - id: auth-service
+          uri: http://auth-service:8080
+          predicates:
+            - Path=/api/auth/**
+        - id: user-profile-service
+          uri: http://userprofile-service:8081
+
+          predicates:
+            - Path=/api/profile/**
+        - id: event-service
+          uri: http://event-service:8082
+          predicates:
+            - Path=/api/events/**, /api/applications/**
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET}

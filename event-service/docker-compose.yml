@@ -1,0 +1,17 @@
+version: '3.8'
+services:
+  postgres-event:
+    image: postgres:16
+    container_name: event_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: eventdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - event_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  event_postgres_data:
